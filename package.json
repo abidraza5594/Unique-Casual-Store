@@ -1,0 +1,19 @@
+{
+  "name": "unique-casual",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Unique Casual - Premium men's clothing e-commerce (Airoli, Navi Mumbai)",
+  "workspaces": ["client", "server"],
+  "scripts": {
+    "install:all": "npm install --workspaces --include-workspace-root",
+    "dev": "concurrently -n SERVER,CLIENT -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "seed": "npm run seed -w server",
+    "build": "npm run build -w client",
+    "start": "npm run start -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1"
+  }
+}

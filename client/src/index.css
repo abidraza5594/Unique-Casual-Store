@@ -1,0 +1,121 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+* { -webkit-tap-highlight-color: transparent; }
+
+html, body, #root { height: 100%; }
+body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  background: #070707;
+  color: #F5F0E8;
+  overflow-x: hidden;
+}
+
+::selection { background: #C9A84C; color: #070707; }
+
+/* Smooth fonts */
+body, h1, h2, h3, h4, h5 { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #0c0c0d; }
+::-webkit-scrollbar-thumb { background: #26262b; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #C9A84C; }
+
+@layer components {
+  .display { @apply font-display tracking-extra uppercase; }
+  .container-uc { @apply max-w-[1400px] mx-auto px-5 md:px-8; }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 font-medium tracking-wider uppercase text-sm
+           transition-all duration-300 ease-out relative overflow-hidden cursor-pointer;
+  }
+  .btn-gold {
+    @apply btn bg-gold text-ink-950 hover:bg-gold-300 hover:tracking-widest;
+  }
+  .btn-ghost {
+    @apply btn border border-bone/20 text-bone hover:border-gold hover:text-gold;
+  }
+  .btn-dark {
+    @apply btn bg-ink-800 text-bone hover:bg-ink-700 border border-ink-600;
+  }
+
+  .input {
+    @apply w-full bg-ink-900/60 border border-ink-600 px-4 py-3 text-bone placeholder:text-bone/40
+           focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition-all rounded-none;
+  }
+  .label { @apply block text-xs uppercase tracking-extra text-bone-dim mb-2; }
+
+  .card {
+    @apply bg-ink-900/70 border border-ink-700 backdrop-blur-sm;
+  }
+
+  .badge {
+    @apply px-2 py-1 text-[10px] uppercase tracking-extra font-medium;
+  }
+
+  .link-underline {
+    @apply relative inline-block after:absolute after:left-0 after:-bottom-0.5 after:w-0 after:h-px
+           after:bg-gold after:transition-all hover:after:w-full;
+  }
+
+  .gold-text-shine {
+    background: linear-gradient(90deg, #C9A84C 0%, #f1e4b3 50%, #C9A84C 100%);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shine 3s ease-in-out infinite;
+  }
+
+  /* Skeleton */
+  .skel {
+    @apply bg-gradient-to-r from-ink-800 via-ink-700 to-ink-800 bg-[length:200%_100%];
+    animation: shine 1.6s ease-in-out infinite;
+  }
+
+  .grain::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.78 0 0 0 0 0.66 0 0 0 0 0.30 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    pointer-events: none; opacity: 0.6; mix-blend-mode: overlay;
+  }
+}
+
+/* Custom cursor — desktop only */
+@media (hover: hover) and (pointer: fine) {
+  body { cursor: none; }
+  a, button, [role="button"], input, textarea, select { cursor: none; }
+  .uc-cursor {
+    position: fixed; top: 0; left: 0;
+    width: 10px; height: 10px;
+    background: #C9A84C; border-radius: 9999px;
+    pointer-events: none; z-index: 9999;
+    mix-blend-mode: difference;
+    transition: transform 0.15s ease-out, width 0.2s, height 0.2s, opacity 0.2s;
+    transform: translate(-50%, -50%);
+  }
+  .uc-cursor-trail {
+    position: fixed; top: 0; left: 0;
+    width: 36px; height: 36px;
+    border: 1px solid #C9A84C;
+    border-radius: 9999px;
+    pointer-events: none; z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.25s, height 0.25s, opacity 0.2s;
+  }
+}
+
+/* Hide native input number arrows */
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; }
+
+/* Drag-scroll cursor friendliness */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
