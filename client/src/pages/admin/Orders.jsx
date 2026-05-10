@@ -25,6 +25,21 @@ export default function AdminOrders() {
           <option value="">All Payments</option>
           {['COD', 'UPI', 'CARD', 'RAZORPAY'].map(p => <option key={p}>{p}</option>)}
         </select>
+        <div className="flex gap-2 items-center">
+          <label className="text-xs uppercase tracking-extra text-bone-dim">From</label>
+          <input type="date" className="bg-ink-900 border border-ink-700 px-2 py-2 text-sm"
+            value={filters.from || ''} onChange={e => setFilters({ ...filters, from: e.target.value })} />
+        </div>
+        <div className="flex gap-2 items-center">
+          <label className="text-xs uppercase tracking-extra text-bone-dim">To</label>
+          <input type="date" className="bg-ink-900 border border-ink-700 px-2 py-2 text-sm"
+            value={filters.to || ''} onChange={e => setFilters({ ...filters, to: e.target.value })} />
+        </div>
+        {(filters.from || filters.to) && (
+          <button onClick={() => setFilters({ ...filters, from: '', to: '' })} className="text-xs uppercase tracking-extra text-bone-dim hover:text-gold px-2">
+            Clear dates
+          </button>
+        )}
       </div>
 
       <div className="card overflow-x-auto">

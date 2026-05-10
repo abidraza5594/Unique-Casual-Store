@@ -3,10 +3,12 @@
   "short_name": "UniqueCasual",
   "description": "Men's premium clothing — Airoli, Navi Mumbai",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#070707",
   "theme_color": "#0c0c0d",
+  "orientation": "portrait",
   "icons": [
-    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }

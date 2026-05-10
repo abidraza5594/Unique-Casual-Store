@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Check, CreditCard, Wallet, Banknote } from 'lucide-react';
+import { Check, CreditCard, Wallet, Banknote, MapPin } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../utils/api';
 import { useCart } from '../store/cart';
@@ -15,6 +15,8 @@ export default function Checkout() {
   const { user } = useAuth();
   const nav = useNavigate();
   const [step, setStep] = useState(0);
+  const [savedAddresses, setSavedAddresses] = useState([]);
+  const [selectedAddrId, setSelectedAddrId] = useState('new');
   const [shipping, setShipping] = useState({
     name: user?.name || '', phone: user?.phone || '', email: user?.email || '',
     line1: '', line2: '', city: '', state: 'Maharashtra', pincode: '',
@@ -22,14 +24,60 @@ export default function Checkout() {
   const [paymentMethod, setPaymentMethod] = useState('COD');
   const [placing, setPlacing] = useState(false);
   const [order, setOrder] = useState(null);
+  const [quote, setQuote] = useState(null);
 
-  const sub = subtotal();
-  const delivery = sub >= 999 ? 0 : 79;
-  const total = sub + delivery;
+  useEffect(() => {
+    if (!user) return;
+    api.get('/users/addresses').then(({ data }) => {
+      setSavedAddresses(data.addresses || []);
+      const def = data.addresses?.find(a => a.isDefault) || data.addresses?.[0];
+      if (def) {
+        setSelectedAddrId(String(def._id));
+        applyAddress(def);
+      }
+    }).catch(() => {});
+  }, [user]);
+
+  // Get quote (subtotal/delivery/tax/total) from server
+  useEffect(() => {
+    if (!items.length) return;
+    api.post('/orders/quote', {
+      items: items.map(i => ({ product: i.product, size: i.size, color: i.color, quantity: i.quantity })),
+    }).then(({ data }) => setQuote(data)).catch(() => {});
+  }, [items]);
+
+  const sub = quote?.subtotal ?? subtotal();
+  const delivery = quote?.deliveryCharge ?? (sub >= 999 ? 0 : 79);
+  const tax = quote?.tax ?? 0;
+  const total = quote?.total ?? (sub + delivery);
 
   useEffect(() => {
     if (items.length === 0 && !order) nav('/shop');
   }, [items.length, order, nav]);
+
+  const applyAddress = (a) => {
+    setShipping({
+      name: a.name || user?.name || '',
+      phone: a.phone || user?.phone || '',
+      email: user?.email || '',
+      line1: a.line1 || '', line2: a.line2 || '',
+      city: a.city || '', state: a.state || 'Maharashtra',
+      pincode: a.pincode || '',
+    });
+  };
+
+  const onSelectAddress = (id) => {
+    setSelectedAddrId(id);
+    if (id === 'new') {
+      setShipping({
+        name: user?.name || '', phone: user?.phone || '', email: user?.email || '',
+        line1: '', line2: '', city: '', state: 'Maharashtra', pincode: '',
+      });
+    } else {
+      const a = savedAddresses.find(x => String(x._id) === id);
+      if (a) applyAddress(a);
+    }
+  };
 
   const place = async () => {
     setPlacing(true);
@@ -90,7 +138,7 @@ export default function Checkout() {
 
   return (
     <div className="container-uc">
-      <h1 className="display text-5xl md:text-6xl tracking-extra mb-8">Checkout</h1>
+      <h1 className="display text-4xl md:text-6xl tracking-extra mb-8">Checkout</h1>
 
       <div className="flex items-center gap-2 md:gap-4 mb-12">
         {STEPS.map((s, i) => (
@@ -98,7 +146,7 @@ export default function Checkout() {
             <div className={`w-8 h-8 flex items-center justify-center text-sm rounded-full transition ${i <= step ? 'bg-gold text-ink-950' : 'bg-ink-800 text-bone-dim'}`}>
               {i < step ? <Check size={14} /> : i + 1}
             </div>
-            <span className={`text-xs uppercase tracking-extra ${i <= step ? 'text-bone' : 'text-bone-dim'}`}>{s}</span>
+            <span className={`text-xs uppercase tracking-extra ${i <= step ? 'text-bone' : 'text-bone-dim'} hidden sm:inline`}>{s}</span>
             {i < STEPS.length - 1 && <span className={`flex-1 h-px ${i < step ? 'bg-gold' : 'bg-ink-700'}`} />}
           </div>
         ))}
@@ -109,6 +157,27 @@ export default function Checkout() {
           {step === 0 && (
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
               <h2 className="display tracking-extra text-2xl mb-6">Shipping Address</h2>
+
+              {savedAddresses.length > 0 && (
+                <div className="space-y-3 mb-6">
+                  <div className="text-xs uppercase tracking-extra text-bone-dim">Use saved address</div>
+                  {savedAddresses.map(a => (
+                    <button key={a._id} onClick={() => onSelectAddress(String(a._id))}
+                      className={`w-full text-left p-4 border transition flex gap-3 ${selectedAddrId === String(a._id) ? 'border-gold bg-gold/5' : 'border-ink-700 hover:border-bone/40'}`}>
+                      <MapPin size={16} className="text-gold mt-0.5 shrink-0" />
+                      <div className="flex-1 text-sm">
+                        <div className="font-medium">{a.label} · {a.name} {a.isDefault && <span className="text-gold text-xs ml-2">DEFAULT</span>}</div>
+                        <div className="text-bone-dim text-xs mt-1">{a.line1}, {a.city} – {a.pincode} · {a.phone}</div>
+                      </div>
+                    </button>
+                  ))}
+                  <button onClick={() => onSelectAddress('new')}
+                    className={`w-full text-left p-4 border transition text-sm ${selectedAddrId === 'new' ? 'border-gold bg-gold/5' : 'border-ink-700 hover:border-bone/40'}`}>
+                    + Use a new address
+                  </button>
+                </div>
+              )}
+
               <div className="grid md:grid-cols-2 gap-4">
                 <Field label="Full Name" v={shipping.name} on={v => setShipping({ ...shipping, name: v })} />
                 <Field label="Phone" v={shipping.phone} on={v => setShipping({ ...shipping, phone: v })} />
@@ -148,7 +217,7 @@ export default function Checkout() {
           )}
         </div>
 
-        <aside className="card p-6 self-start">
+        <aside className="card p-5 md:p-6 self-start lg:sticky lg:top-32">
           <h3 className="display tracking-extra text-xl mb-4">Summary</h3>
           <ul className="space-y-3 max-h-72 overflow-y-auto">
             {items.map(i => (
@@ -166,6 +235,12 @@ export default function Checkout() {
           <div className="space-y-2 text-sm">
             <div className="flex justify-between"><span className="text-bone-dim">Subtotal</span><span>{inr(sub)}</span></div>
             <div className="flex justify-between"><span className="text-bone-dim">Delivery</span><span>{delivery === 0 ? <span className="text-green-400">FREE</span> : inr(delivery)}</span></div>
+            {tax > 0 && (
+              <div className="flex justify-between text-xs text-bone-dim">
+                <span>{quote?.gstInclusive ? `GST (${quote?.gstPercent || 5}%, included)` : `GST (${quote?.gstPercent || 5}%)`}</span>
+                <span>{inr(tax)}</span>
+              </div>
+            )}
             <div className="flex justify-between pt-3 border-t border-ink-700"><span>Total</span><span className="display text-2xl text-gold">{inr(total)}</span></div>
           </div>
         </aside>

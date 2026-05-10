@@ -5,6 +5,7 @@ import {
   LayoutDashboard, Package, ShoppingCart, Users, Box, Tag, BarChart3, Settings, LogOut, Store, Menu, X,
 } from 'lucide-react';
 import { useAuth } from '../store/auth';
+import AdminNotifications from '../components/AdminNotifications';
 
 const NAV = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -68,17 +69,25 @@ export default function AdminLayout() {
       </aside>
 
       {/* Mobile top bar */}
-      <header className="md:hidden sticky top-0 z-30 bg-ink-900/95 backdrop-blur border-b border-ink-700 flex items-center justify-between px-4 h-14">
+      <header className="md:hidden sticky top-0 z-30 bg-ink-900/95 backdrop-blur border-b border-ink-700 flex items-center justify-between px-4 h-14 relative">
         <button onClick={() => setMobileOpen(true)} aria-label="Open menu" className="p-2 -ml-2">
           <Menu size={20} />
         </button>
         <Link to="/admin" className="display text-lg tracking-extra">
           <span className="text-bone">UC</span> <span className="text-gold">Admin</span>
         </Link>
-        <Link to="/" aria-label="Storefront" className="p-2 -mr-2 text-bone-dim hover:text-bone">
-          <Store size={18} />
-        </Link>
+        <div className="flex items-center -mr-2 relative">
+          <AdminNotifications />
+          <Link to="/" aria-label="Storefront" className="p-2 text-bone-dim hover:text-bone">
+            <Store size={18} />
+          </Link>
+        </div>
       </header>
+
+      {/* Desktop top notification bar (overlay) */}
+      <div className="hidden md:flex absolute top-4 right-6 z-30 items-center gap-2">
+        <div className="relative"><AdminNotifications /></div>
+      </div>
 
       {/* Mobile drawer */}
       <AnimatePresence>

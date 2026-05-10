@@ -56,6 +56,22 @@ app.get('/robots.txt', (req, res) => {
   res.type('text/plain').send(`User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`);
 });
 
+app.get('/sitemap.xml', async (req, res, next) => {
+  try {
+    const Product = (await import('./models/Product.js')).default;
+    const base = process.env.CLIENT_URL || `${req.protocol}://${req.get('host')}`;
+    const products = await Product.find({ isActive: true }).select('slug updatedAt');
+    const staticPaths = ['/', '/shop', '/about', '/contact', '/size-guide', '/policy/shipping', '/policy/privacy'];
+    const urls = [
+      ...staticPaths.map(p => `<url><loc>${base}${p}</loc></url>`),
+      ...['T-Shirts','Shirts','Jeans','Trousers','Ethnic','Accessories'].map(c => `<url><loc>${base}/shop/${c}</loc></url>`),
+      ...products.map(p => `<url><loc>${base}/product/${p.slug}</loc><lastmod>${p.updatedAt.toISOString()}</lastmod></url>`),
+    ];
+    res.setHeader('Content-Type', 'application/xml');
+    res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>`);
+  } catch (e) { next(e); }
+});
+
 app.use(notFound);
 app.use(errorHandler);
 

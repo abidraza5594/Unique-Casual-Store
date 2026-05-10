@@ -1,13 +1,27 @@
-import { useEffect, useState } from 'react';
-import { Instagram, Facebook, Youtube, Twitter, Linkedin, Hash } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Instagram, Facebook, Youtube, Twitter, Linkedin, Hash, Upload, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
 
 export default function Settings() {
   const [s, setS] = useState(null);
   const [busy, setBusy] = useState(false);
+  const logoRef = useRef(null);
 
   useEffect(() => { api.get('/admin/settings').then(({ data }) => setS(data.settings)); }, []);
+
+  const uploadLogo = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const fd = new FormData();
+    fd.append('files', file);
+    try {
+      const { data } = await api.post('/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      setS({ ...s, logo: data.urls[0] });
+      toast.success('Logo uploaded — click Save to apply');
+    } catch { toast.error('Upload failed'); }
+    e.target.value = '';
+  };
 
   const save = async () => {
     setBusy(true);
@@ -30,7 +44,30 @@ export default function Settings() {
       <div className="grid lg:grid-cols-2 gap-6">
         <Section title="Storefront">
           <Field label="Store Name" v={s.storeName || ''} on={v => setS({ ...s, storeName: v })} />
-          <Field label="Logo URL" v={s.logo || ''} on={v => setS({ ...s, logo: v })} />
+
+          <div>
+            <label className="label">Logo</label>
+            <div className="flex gap-3 items-start">
+              <div className="w-20 h-20 border border-ink-700 flex items-center justify-center bg-ink-800 shrink-0">
+                {s.logo
+                  ? <img src={s.logo} alt="Logo" className="max-w-full max-h-full object-contain" />
+                  : <span className="text-xs text-bone-dim">No logo</span>}
+              </div>
+              <div className="flex-1 space-y-2">
+                <input ref={logoRef} type="file" accept="image/*" hidden onChange={uploadLogo} />
+                <button type="button" onClick={() => logoRef.current?.click()} className="btn-ghost !text-xs !py-2">
+                  <Upload size={12} /> Upload
+                </button>
+                {s.logo && (
+                  <button type="button" onClick={() => setS({ ...s, logo: '' })} className="text-xs uppercase tracking-extra text-bone-dim hover:text-red-400 ml-2">
+                    <X size={12} className="inline" /> Remove
+                  </button>
+                )}
+                <input value={s.logo || ''} onChange={e => setS({ ...s, logo: e.target.value })} placeholder="Or paste URL" className="input !text-xs" />
+              </div>
+            </div>
+          </div>
+
           <Field label="Announcement Bar" v={s.announcement || ''} on={v => setS({ ...s, announcement: v })} />
           <div className="grid grid-cols-2 gap-3">
             <Field label="Free Delivery Above ₹" type="number" v={s.freeDeliveryAbove} on={v => setS({ ...s, freeDeliveryAbove: Number(v) })} />
@@ -48,6 +85,30 @@ export default function Settings() {
           <Field label="Notification Email (admin)" v={s.notificationEmail || ''} on={v => setS({ ...s, notificationEmail: v })} />
           <Field label="WhatsApp Number (with country code, no +)" v={s.whatsappNumber || ''} on={v => setS({ ...s, whatsappNumber: v })} placeholder="918828155875" />
           <Field label="WhatsApp Pre-filled Message" v={s.whatsappMessage || ''} on={v => setS({ ...s, whatsappMessage: v })} />
+        </Section>
+
+        <Section title="Tax / GST">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" className="accent-gold" checked={s.gstEnabled} onChange={e => setS({ ...s, gstEnabled: e.target.checked })} />
+            <span className="text-sm">Enable GST on invoices</span>
+          </label>
+          {s.gstEnabled && (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="GST %" type="number" v={s.gstPercent || 5} on={v => setS({ ...s, gstPercent: Number(v) })} />
+                <div>
+                  <label className="label">Mode</label>
+                  <select className="input" value={s.gstInclusive ? 'inclusive' : 'exclusive'}
+                    onChange={e => setS({ ...s, gstInclusive: e.target.value === 'inclusive' })}>
+                    <option value="inclusive">Price includes GST</option>
+                    <option value="exclusive">Add GST to price</option>
+                  </select>
+                </div>
+              </div>
+              <Field label="GSTIN (printed on invoice)" v={s.gstNumber || ''} on={v => setS({ ...s, gstNumber: v })} placeholder="27AAAAA0000A1Z5" />
+              <Field label="Invoice Prefix" v={s.invoicePrefix || 'UC'} on={v => setS({ ...s, invoicePrefix: v })} />
+            </>
+          )}
         </Section>
 
         <Section title="Social Media Links" full>

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Instagram, Facebook, Youtube, Twitter, Linkedin, Hash, MapPin, Phone, Mail } from 'lucide-react';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
+import api from '../utils/api';
 import { useSettings } from '../store/settings';
 
 const SOCIAL_ICONS = {
@@ -13,11 +14,16 @@ export default function Footer() {
   const settings = useSettings(s => s.data);
   const [email, setEmail] = useState('');
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email)) return toast.error('Enter a valid email');
-    toast.success('Welcome to the family. 10% off in your inbox.');
-    setEmail('');
+    try {
+      await api.post('/newsletter/subscribe', { email, source: 'footer' });
+      toast.success('Welcome to the family. 10% off in your inbox.');
+      setEmail('');
+    } catch {
+      toast.error('Subscription failed, try again later');
+    }
   };
 
   const socialLinks = Object.entries(settings.social || {}).filter(([, v]) => v);
